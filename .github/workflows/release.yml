@@ -137,7 +137,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          for dir in dist-npm/agent-wiki-*; do
-            npm publish "$dir" --access public --provenance
+          for dir in ./dist-npm/agent-wiki-*; do
+            (cd "$dir" && npm publish --access public --provenance)
           done
-          npm publish dist-npm/agent-wiki --access public --provenance
+          (cd ./dist-npm/agent-wiki && npm publish --access public --provenance)
