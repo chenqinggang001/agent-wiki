@@ -1,0 +1,143 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (e.g. 0.1.0, without leading v)"
+        required: true
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test
+
+  build:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - key: darwin-arm64
+            target: aarch64-apple-darwin
+            os: macos-14
+            bin: agent-wiki
+            archive: tar.gz
+          - key: darwin-x64
+            target: x86_64-apple-darwin
+            os: macos-14
+            bin: agent-wiki
+            archive: tar.gz
+          - key: linux-x64
+            target: x86_64-unknown-linux-musl
+            os: ubuntu-latest
+            bin: agent-wiki
+            archive: tar.gz
+            musl: true
+          - key: linux-arm64
+            target: aarch64-unknown-linux-musl
+            os: ubuntu-24.04-arm
+            bin: agent-wiki
+            archive: tar.gz
+            musl: true
+          - key: win32-x64
+            target: x86_64-pc-windows-msvc
+            os: windows-latest
+            bin: agent-wiki.exe
+            archive: zip
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - name: Install musl-tools
+        if: matrix.musl
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+
+      - name: Build release binary
+        run: cargo build --release --target ${{ matrix.target }}
+
+      - name: Stage binary and archive
+        shell: bash
+        run: |
+          mkdir -p staging/bin staging/release
+          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" "staging/bin/${{ matrix.bin }}"
+          if [ "${{ matrix.archive }}" = "tar.gz" ]; then
+            tar -C staging/bin -czf "staging/release/agent-wiki-${{ matrix.key }}.tar.gz" "${{ matrix.bin }}"
+          else
+            powershell -Command "Compress-Archive -Path staging/bin/${{ matrix.bin }} -DestinationPath staging/release/agent-wiki-${{ matrix.key }}.zip"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agent-wiki-${{ matrix.key }}
+          path: staging/bin/${{ matrix.bin }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.key }}
+          path: staging/release/*
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: agent-wiki-*
+          path: artifacts
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release-files
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release-files/*
+          generate_release_notes: true
+
+      - name: Prepare npm packages
+        run: node scripts/prepare-npm-packages.mjs --version "${{ steps.ver.outputs.version }}" --artifacts artifacts --out dist-npm
+
+      - name: Publish npm platform packages and main package
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          for dir in dist-npm/agent-wiki-*; do
+            npm publish "$dir" --access public --provenance
+          done
+          npm publish dist-npm/agent-wiki --access public --provenance

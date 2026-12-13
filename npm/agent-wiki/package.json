@@ -1,0 +1,45 @@
+{
+  "name": "@chenqinggang/agent-wiki",
+  "version": "0.1.0",
+  "description": "Minimalist, zero-dependency alternative to Claude Memory — a single Rust CLI & stdio MCP managing plain Markdown LLM wikis across Claude Code, Codex, and Antigravity.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chenqinggang001/agent-wiki.git"
+  },
+  "homepage": "https://github.com/chenqinggang001/agent-wiki#readme",
+  "bugs": {
+    "url": "https://github.com/chenqinggang001/agent-wiki/issues"
+  },
+  "keywords": [
+    "claude-code",
+    "codex",
+    "antigravity",
+    "mcp",
+    "llm-wiki",
+    "agent-memory",
+    "markdown",
+    "cli"
+  ],
+  "bin": {
+    "agent-wiki": "bin/agent-wiki.js"
+  },
+  "files": [
+    "bin/agent-wiki.js",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "optionalDependencies": {
+    "@chenqinggang/agent-wiki-darwin-arm64": "0.1.0",
+    "@chenqinggang/agent-wiki-darwin-x64": "0.1.0",
+    "@chenqinggang/agent-wiki-linux-x64": "0.1.0",
+    "@chenqinggang/agent-wiki-linux-arm64": "0.1.0",
+    "@chenqinggang/agent-wiki-win32-x64": "0.1.0"
+  }
+}

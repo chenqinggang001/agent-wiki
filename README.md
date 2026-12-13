@@ -46,6 +46,20 @@ Main notes with [[other-slug]] wikilinks.
 
 ## Install
 
+### Via npm (no Rust required)
+
+```bash
+npm install -g @chenqinggang/agent-wiki
+```
+
+Or run directly with `npx`:
+
+```bash
+npx -y @chenqinggang/agent-wiki mcp
+```
+
+### From source (Rust)
+
 ```bash
 cargo install --path .
 ```

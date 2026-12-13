@@ -1,3 +1,4 @@
 /target
+/dist-npm
 .DS_Store
 *.swp
