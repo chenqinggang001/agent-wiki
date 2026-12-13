@@ -133,11 +133,14 @@ jobs:
       - name: Prepare npm packages
         run: node scripts/prepare-npm-packages.mjs --version "${{ steps.ver.outputs.version }}" --artifacts artifacts --out dist-npm
 
-      - name: Publish npm platform packages and main package
+      - name: Upgrade npm for staged publishing
+        run: npm install -g npm@latest && npm --version
+
+      - name: Stage npm platform packages and main package
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for dir in ./dist-npm/agent-wiki-*; do
-            (cd "$dir" && npm publish --access public --provenance)
+            (cd "$dir" && npm stage publish --access public --provenance)
           done
-          (cd ./dist-npm/agent-wiki && npm publish --access public --provenance)
+          (cd ./dist-npm/agent-wiki && npm stage publish --access public --provenance)

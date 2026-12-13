@@ -5,7 +5,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/chenqinggang001/agent-wiki.git"
+    "url": "git+https://github.com/chenqinggang001/agent-wiki.git"
   },
   "homepage": "https://github.com/chenqinggang001/agent-wiki#readme",
   "bugs": {
