@@ -1,14 +1,9 @@
-mod hook;
-mod mcp;
-mod project;
-mod search;
-mod wiki;
-
+use agent_wiki::hook::{self, HookClient};
+use agent_wiki::wiki::{Scope, WikiStore};
+use agent_wiki::{mcp, project, search};
 use clap::{Parser, Subcommand};
-use hook::HookClient;
 use std::path::PathBuf;
 use std::process::ExitCode;
-use wiki::{Scope, WikiStore};
 
 #[derive(Parser)]
 #[command(
